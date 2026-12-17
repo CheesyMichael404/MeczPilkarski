@@ -110,7 +110,6 @@ c4.metric("Posiadanie piłki", f"{kpi['pos_pct']:.1f}%", f"{kpi['pos_pct'] - tar
 c5.metric("Podania w tercję ataku", f"{kpi['pt_pct']:.1f}%", f"{kpi['pt_pct'] - targets['C05']:+.1f} p.p.")
 
 c6, c7, c8, c9 = st.columns(4)
-c6, c7, c8, c9 = st.columns(4)
 c6.metric("Oczekiwane gole (Polska)", f"{kpi['xG']:.2f}")
 c7.metric("Oczekiwane gole ze strzałów celnych (Polska)", f"{kpi['xGOT']:.2f}")
 c8.metric("Oczekiwane asysty (Polska)", f"{kpi['xA']:.2f}")
