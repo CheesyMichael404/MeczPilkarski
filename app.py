@@ -110,10 +110,11 @@ c4.metric("Posiadanie piłki", f"{kpi['pos_pct']:.1f}%", f"{kpi['pos_pct'] - tar
 c5.metric("Podania w tercję ataku", f"{kpi['pt_pct']:.1f}%", f"{kpi['pt_pct'] - targets['C05']:+.1f} p.p.")
 
 c6, c7, c8, c9 = st.columns(4)
-c6.metric("xG (Polska)", f"{kpi['xG']:.2f}")
-c7.metric("xGOT (Polska)", f"{kpi['xGOT']:.2f}")
-c8.metric("xA (Polska)", f"{kpi['xA']:.2f}")
-c9.metric("xGOT przeciwko", f"{kpi['xGOT_przeciw']:.2f}")
+c6, c7, c8, c9 = st.columns(4)
+c6.metric("Oczekiwane gole (Polska)", f"{kpi['xG']:.2f}")
+c7.metric("Oczekiwane gole ze strzałów celnych (Polska)", f"{kpi['xGOT']:.2f}")
+c8.metric("Oczekiwane asysty (Polska)", f"{kpi['xA']:.2f}")
+c9.metric("Oczekiwane gole ze strzałów celnych przeciwnika", f"{kpi['xGOT_przeciw']:.2f}")
 
 st.divider()
 
@@ -133,8 +134,8 @@ for _, w in okienka_filt.iterrows():
         "Faza gry": w["faza_gry"],
         "Skuteczność podań %": round(p_pct, 1),
         "Posiadanie %": round(pos_pct, 1),
-        "xG": round(sub["xG"].sum(), 2),
-        "xGOT przeciwko": round(sub["xGOT_przeciw"].sum(), 2),
+        "Oczekiwane gole (Polska)": round(sub["xG"].sum(), 2),
+        "Oczekiwane gole ze strzałów celnych przeciwnika": round(sub["xGOT_przeciw"].sum(), 2),
     })
 
 win_df = pd.DataFrame(window_rows)
@@ -145,11 +146,25 @@ else:
     col_l, col_r = st.columns(2)
     with col_l:
         fig_xg = go.Figure()
-        fig_xg.add_trace(go.Bar(x=win_df["Okno"], y=win_df["xG"], name="xG (Polska)", marker_color="#dc2626"))
-        fig_xg.add_trace(go.Bar(x=win_df["Okno"], y=win_df["xGOT przeciwko"], name="xGOT przeciwko (Szwecja)", marker_color="#2563eb"))
-        fig_xg.update_layout(title="Zagrożenie bramkowe w czasie (xG vs xGOT przeciwko)", barmode="group", height=360)
+        fig_xg.add_trace(go.Bar(
+            x=win_df["Okno"],
+            y=win_df["Oczekiwane gole (Polska)"],
+            name="Oczekiwane gole (Polska)",
+            marker_color="#dc2626"
+        ))
+        fig_xg.add_trace(go.Bar(
+            x=win_df["Okno"],
+            y=win_df["Oczekiwane gole ze strzałów celnych przeciwnika"],
+            name="Oczekiwane gole ze strzałów celnych przeciwnika (Szwecja)",
+            marker_color="#2563eb"
+        ))
+        fig_xg.update_layout(
+            title="Zagrożenie bramkowe w czasie (Oczekiwane gole vs strzały celne przeciwnika)",
+            barmode="group",
+            height=360
+        )
         st.plotly_chart(fig_xg, use_container_width=True)
-
+        
     with col_r:
         fig_pos = px.line(
             win_df, x="Okno", y=["Skuteczność podań %", "Posiadanie %"],
@@ -167,13 +182,29 @@ fig_strefy = px.bar(strefa_agg, x="strefa", y="liczba", color="strefa", title="L
 st.plotly_chart(fig_strefy, use_container_width=True)
 
 with st.expander("Podgląd przefiltrowanych danych źródłowych"):
-    st.dataframe(df_filt[["okno_czasowe", "faza_gry", "minuta", "typ_zdarzenia", "strefa", "rezultat", "liczba", "xG", "xGOT", "xA", "xGOT_przeciw"]], use_container_width=True)
+    podglad_df = df_filt[[
+        "okno_czasowe", "faza_gry", "minuta", "typ_zdarzenia", "strefa",
+        "rezultat", "liczba", "xG", "xGOT", "xA", "xGOT_przeciw"
+    ]].rename(columns={
+        "okno_czasowe": "Okno czasowe",
+        "faza_gry": "Faza gry",
+        "minuta": "Minuta",
+        "typ_zdarzenia": "Typ zdarzenia",
+        "strefa": "Strefa boiska",
+        "rezultat": "Rezultat",
+        "liczba": "Liczba",
+        "xG": "Oczekiwane gole",
+        "xGOT": "Oczekiwane gole ze strzałów celnych",
+        "xA": "Oczekiwane asysty",
+        "xGOT_przeciw": "Oczekiwane gole ze strzałów celnych przeciwnika"
+    })
+    st.dataframe(podglad_df, use_container_width=True)
 
 # Sekcja 4: Wnioski i rekomendacje
 st.subheader("4. Wnioski i rekomendacje dla sztabu szkoleniowego")
 st.markdown("""
-* **Dobra kontrola tylko w wybranych fazach:** Polska przekroczyła cele podań (82%) i posiadania (45%) w oknie **0–11'** oraz **29–45+'** (85,3% podań, 52,0% posiadania, 0,68 xG).
-* **Krytyczny fragment po przerwie (46–58'):** W tym oknie nie oddano żadnego strzału (0,00 xG), spadła skuteczność podań do **72,2%**, a Szwecja wygenerowała najwyższe zagrożenie w całym meczu (**0,68 xGOT przeciwko**).
-* **Niska efektywność finalizacji:** Przy wysokim łącznym **xG (1,81)** zespół zanotował tylko **3 celne strzały na 10 prób (30%)** wobec celu 40% oraz **xGOT 0,80**.
+* **Dobra kontrola tylko w wybranych fazach:** Polska przekroczyła cele podań (82%) i posiadania (45%) w oknie **0–11'** oraz **29–45+'** (85,3% podań, 52,0% posiadania, 0,68 oczekiwanych goli).
+* **Krytyczny fragment po przerwie (46–58'):** W tym oknie nie oddano żadnego strzału (0,00 oczekiwanych goli), spadła skuteczność podań do **72,2%**, a Szwecja wygenerowała najwyższe zagrożenie w całym meczu (**0,68 oczekiwanych goli ze strzałów celnych przeciwnika**).
+* **Niska efektywność finalizacji:** Przy wysokim łącznym poziomie **oczekiwanych goli (1,81)** zespół zanotował tylko **3 celne strzały na 10 prób (30%)** wobec celu 40% oraz **0,80 oczekiwanych goli ze strzałów celnych**.
 * **Rekomendacja:** Poprawa wyjścia z pressingu w pierwszych 15 minutach po przerwie, większa liczba podań otwierających do tercji ataku w fazach niskiej obrony (`O2`, `O7`) oraz trening wykończenia akcji z pola karnego.
 """)
