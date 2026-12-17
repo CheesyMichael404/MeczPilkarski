@@ -56,8 +56,8 @@ okienka_filt = okienka[
 ].sort_values("nr_okna")
 
 # Nagłówek
-st.title("⚽ Dashboard KPI meczu: Polska – Szwecja 1:1")
-st.caption("Liga Narodów UEFA • 17.11.2026 • Model gwiazdy (Streamlit zamiast Power BI)")
+st.title("Dashboard KPI meczu: Polska – Szwecja 1:1")
+st.caption("Liga Narodów UEFA • 17.11.2026")
 
 # Funkcja pomocnicza KPI (odpowiednik miar DAX)
 def compute_kpis(data: pd.DataFrame, windows: pd.DataFrame):
@@ -139,23 +139,26 @@ for _, w in okienka_filt.iterrows():
 
 win_df = pd.DataFrame(window_rows)
 
-col_l, col_r = st.columns(2)
-with col_l:
-    fig_xg = go.Figure()
-    fig_xg.add_trace(go.Bar(x=win_df["Okno"], y=win_df["xG"], name="xG (Polska)", marker_color="#dc2626"))
-    fig_xg.add_trace(go.Bar(x=win_df["Okno"], y=win_df["xGOT przeciwko"], name="xGOT przeciwko (Szwecja)", marker_color="#2563eb"))
-    fig_xg.update_layout(title="Zagrożenie bramkowe w czasie (xG vs xGOT przeciwko)", barmode="group", height=360)
-    st.plotly_chart(fig_xg, use_container_width=True)
+if win_df.empty:
+    st.warning("Brak danych dla wybranych filtrów. Zaznacz przynajmniej jedno okienko czasowe, połowę oraz strefę.")
+else:
+    col_l, col_r = st.columns(2)
+    with col_l:
+        fig_xg = go.Figure()
+        fig_xg.add_trace(go.Bar(x=win_df["Okno"], y=win_df["xG"], name="xG (Polska)", marker_color="#dc2626"))
+        fig_xg.add_trace(go.Bar(x=win_df["Okno"], y=win_df["xGOT przeciwko"], name="xGOT przeciwko (Szwecja)", marker_color="#2563eb"))
+        fig_xg.update_layout(title="Zagrożenie bramkowe w czasie (xG vs xGOT przeciwko)", barmode="group", height=360)
+        st.plotly_chart(fig_xg, use_container_width=True)
 
-with col_r:
-    fig_pos = px.line(
-        win_df, x="Okno", y=["Skuteczność podań %", "Posiadanie %"],
-        markers=True, title="Skuteczność podań (%) i posiadanie piłki (%)"
-    )
-    fig_pos.add_hline(y=targets["C01"], line_dash="dash", line_color="gray", annotation_text="Cel podań (82%)")
-    fig_pos.add_hline(y=targets["C04"], line_dash="dot", line_color="darkgray", annotation_text="Cel posiadania (45%)")
-    fig_pos.update_layout(height=360)
-    st.plotly_chart(fig_pos, use_container_width=True)
+    with col_r:
+        fig_pos = px.line(
+            win_df, x="Okno", y=["Skuteczność podań %", "Posiadanie %"],
+            markers=True, title="Skuteczność podań (%) i posiadanie piłki (%)"
+        )
+        fig_pos.add_hline(y=targets["C01"], line_dash="dash", line_color="gray", annotation_text="Cel podań (82%)")
+        fig_pos.add_hline(y=targets["C04"], line_dash="dot", line_color="darkgray", annotation_text="Cel posiadania (45%)")
+        fig_pos.update_layout(height=360)
+        st.plotly_chart(fig_pos, use_container_width=True)
 
 # Sekcja 3: Rozkład zdarzeń wg stref
 st.subheader("3. Rozkład zdarzeń i tabeli szczegółowej")
